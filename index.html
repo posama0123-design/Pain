@@ -443,6 +443,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14
     <div class="topbar-me">
       <div class="my-avatar" id="my-av"></div>
       <div class="my-name" id="my-nm"></div>
+      <button onclick="logout()" style="margin-left:8px;padding:5px 10px;background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.25);border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:var(--font);">ログアウト</button>
     </div>
   </div>
   <div class="layout">
@@ -553,8 +554,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, addDoc, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, addDoc, updateDoc, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ══════════════════════════════════════
 //  FIREBASE CONFIG
@@ -571,7 +571,6 @@ const firebaseConfig = {
 
 const firebaseApp = initializeApp(firebaseConfig);
 const db = getFirestore(firebaseApp);
-const storage = getStorage(firebaseApp);
 
 // ══════════════════════════════════════
 //  STATE
@@ -593,8 +592,31 @@ let callInterval = null;
 // ICE Servers (STUN)
 const ICE_SERVERS = {
   iceServers: [
+    // STUN
     { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    // 無料TURN (Open Relay Project) — 別ネットワーク間に必須
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+    {
+      urls: 'turns:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    }
   ]
 };
 
@@ -630,6 +652,22 @@ function autoResize(el) {
 // ══════════════════════════════════════
 //  LOGIN
 // ══════════════════════════════════════
+//  LOGIN / AUTO-LOGIN
+// ══════════════════════════════════════
+async function startSession(username) {
+  ME = username;
+  localStorage.setItem('chatlink_user', username);
+  await setDoc(doc(db, 'users', ME), { username: ME, online: true, lastSeen: serverTimestamp() }, { merge: true });
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('on');
+  document.getElementById('my-av').textContent = initial(ME);
+  document.getElementById('my-nm').textContent = ME;
+  initApp();
+  window.addEventListener('beforeunload', () => {
+    setDoc(doc(db, 'users', ME), { online: false, lastSeen: serverTimestamp() }, { merge: true });
+  });
+}
+
 window.login = async function() {
   const raw = document.getElementById('uname-in').value.trim();
   const errEl = document.getElementById('login-err');
@@ -638,24 +676,40 @@ window.login = async function() {
   if (!/^[a-zA-Z0-9_\u3040-\u9fff\uff01-\uff60]+$/.test(raw)) {
     errEl.textContent = '使えない文字が含まれています'; return;
   }
-  ME = raw;
   try {
-    // Register user in Firestore
-    await setDoc(doc(db, 'users', ME), { username: ME, online: true, lastSeen: serverTimestamp() }, { merge: true });
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app').classList.add('on');
-    document.getElementById('my-av').textContent = initial(ME);
-    document.getElementById('my-nm').textContent = ME;
-    initApp();
-    // Mark offline on unload
-    window.addEventListener('beforeunload', () => {
-      setDoc(doc(db, 'users', ME), { online: false, lastSeen: serverTimestamp() }, { merge: true });
-    });
+    await startSession(raw);
   } catch(e) {
     errEl.textContent = 'エラー: ' + e.message;
   }
 };
 document.getElementById('uname-in').addEventListener('keydown', e => { if(e.key==='Enter') window.login(); });
+
+window.logout = async function() {
+  if (!ME) return;
+  await setDoc(doc(db, 'users', ME), { online: false, lastSeen: serverTimestamp() }, { merge: true });
+  localStorage.removeItem('chatlink_user');
+  location.reload();
+};
+
+// リロード時の自動ログイン
+(async () => {
+  const saved = localStorage.getItem('chatlink_user');
+  if (saved) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').classList.add('on');
+    document.getElementById('my-av').textContent = initial(saved);
+    document.getElementById('my-nm').textContent = saved;
+    // ローディング表示
+    document.getElementById('chat-welcome').innerHTML = '<div class="wi">⏳</div><div style="font-size:13px;color:var(--text3)">接続中...</div>';
+    try {
+      await startSession(saved);
+      document.getElementById('chat-welcome').innerHTML = '<div class="wi">💬</div><div style="font-size:13px;color:var(--text3)">フレンドを選んでチャットを始めよう</div>';
+    } catch(e) {
+      localStorage.removeItem('chatlink_user');
+      location.reload();
+    }
+  }
+})();
 
 // ══════════════════════════════════════
 //  INIT APP
@@ -838,8 +892,9 @@ function renderMessages(msgs) {
     if (m.type === 'text') {
       content = `<div class="mbubble">${escHtml(m.text)}</div>`;
     } else if (m.type === 'image') {
+      const src = m.base64 || m.url || '';
       content = `<div class="mbubble" style="padding:4px;background:${isMe?'linear-gradient(135deg,#0e7490,#06b6d4)':'var(--card2)'}">
-        <img class="photo-msg" src="${m.url}" alt="${m.fileName||'photo'}" onclick="viewImg('${m.url}')">
+        <img class="photo-msg" src="${src}" alt="${m.fileName||'photo'}" onclick="viewImg('${src}')">
       </div>`;
     } else {
       content = `<div class="mbubble">
@@ -901,116 +956,228 @@ window.sendMsg = async function() {
 };
 
 // ══════════════════════════════════════
-//  SEND FILE / PHOTO
+//  SEND FILE / PHOTO (Base64 → Firestore)
 // ══════════════════════════════════════
 window.sendFile = async function(input) {
   const file = input.files[0];
   if (!file || !currentChat) return;
   input.value = '';
+
+  // 画像は1MB、その他ファイルは非対応（Firestoreの1MBドキュメント制限）
   const isImg = file.type.startsWith('image/');
-  const storePath = `chats/${chatKey(ME,currentChat)}/${Date.now()}_${file.name}`;
-  const storageRef = sRef(storage, storePath);
-  // Progress
+  if (!isImg) { showToast('Storageなしでは画像のみ送信できます', 'warn'); return; }
+  if (file.size > 900 * 1024) {
+    showToast('画像が大きすぎます（900KB以下にしてください）', 'warn'); return;
+  }
+
   const upBar = document.getElementById('up-bar');
   const upProg = document.getElementById('up-prog-inner');
   upBar.classList.add('on');
-  const task = uploadBytesResumable(storageRef, file);
-  task.on('state_changed',
-    snap => { upProg.style.width = (snap.bytesTransferred/snap.totalBytes*100)+'%'; },
-    err => { showToast('アップロード失敗: '+err.message,'err'); upBar.classList.remove('on'); },
-    async () => {
-      upBar.classList.remove('on');
-      const url = await getDownloadURL(task.snapshot.ref);
-      const key = chatKey(ME, currentChat);
-      await addDoc(collection(db, 'chats', key, 'messages'), {
-        from: ME, to: currentChat,
-        type: isImg ? 'image' : 'file',
-        url, fileName: file.name, time: serverTimestamp()
-      });
-    }
-  );
+  upProg.style.width = '30%';
+
+  try {
+    // 画像をリサイズ＆Base64変換
+    const base64 = await resizeAndEncode(file, 800);
+    upProg.style.width = '80%';
+    const key = chatKey(ME, currentChat);
+    await addDoc(collection(db, 'chats', key, 'messages'), {
+      from: ME, to: currentChat,
+      type: 'image',
+      base64, fileName: file.name, time: serverTimestamp()
+    });
+    upProg.style.width = '100%';
+    setTimeout(() => upBar.classList.remove('on'), 400);
+  } catch(e) {
+    showToast('送信失敗: ' + e.message, 'err');
+    upBar.classList.remove('on');
+  }
 };
+
+// 画像リサイズ＆Base64エンコード
+function resizeAndEncode(file, maxPx) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width: w, height: h } = img;
+      if (w > maxPx || h > maxPx) {
+        if (w > h) { h = Math.round(h * maxPx / w); w = maxPx; }
+        else       { w = Math.round(w * maxPx / h); h = maxPx; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
 
 // ══════════════════════════════════════
 //  WEBRTC CALL
 // ══════════════════════════════════════
+
+// ICEキューバッファ（remoteDescription設定前に来たICEを貯める）
+let iceCandidateQueue = [];
+
+async function drainIceQueue() {
+  while (iceCandidateQueue.length > 0) {
+    const c = iceCandidateQueue.shift();
+    try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+  }
+}
+
+function setupPC() {
+  pc = new RTCPeerConnection(ICE_SERVERS);
+  iceCandidateQueue = [];
+  let trackConnected = false;
+
+  pc.ontrack = e => {
+    console.log('[WebRTC] ontrack fired, streams:', e.streams.length);
+    const stream = e.streams[0];
+    if (!stream) return;
+
+    if (callState.type === 'video') {
+      document.getElementById('remote-vid').srcObject = stream;
+    } else {
+      // 音声: AudioContextで確実に再生
+      const audioEl = document.getElementById('remote-audio');
+      audioEl.srcObject = stream;
+      // autoplayポリシー回避：ユーザー操作後なので play() を明示的に呼ぶ
+      audioEl.play().catch(err => {
+        console.warn('[Audio] play() failed:', err);
+        showToast('音声再生に失敗しました。ブラウザの設定を確認してください', 'warn');
+      });
+    }
+
+    if (!trackConnected) {
+      trackConnected = true;
+      document.getElementById('call-sta').textContent = '通話中 🔊';
+      if (!callInterval) {
+        document.getElementById('call-timer').style.display = 'block';
+        startCallTimer();
+      }
+    }
+  };
+
+  pc.onicecandidate = async e => {
+    if (!e.candidate || !callState.docId) return;
+    console.log('[ICE] sending candidate, isIncoming:', callState.isIncoming);
+    // 発信側→ ice_to_callee, 着信側→ ice_to_caller
+    const col = callState.isIncoming ? 'ice_to_caller' : 'ice_to_callee';
+    try {
+      await addDoc(collection(db, 'calls', callState.docId, col), {
+        candidate: e.candidate.toJSON()
+      });
+    } catch(e) { console.error('[ICE] failed to save:', e); }
+  };
+
+  pc.oniceconnectionstatechange = () => {
+    const s = pc.iceConnectionState;
+    console.log('[ICE] state:', s);
+    if (s === 'connected' || s === 'completed') {
+      document.getElementById('call-sta').textContent = '通話中 🔊';
+    } else if (s === 'failed') {
+      showToast('接続に失敗しました。同じネットワーク内か確認してください', 'err');
+      endCall();
+    } else if (s === 'disconnected') {
+      document.getElementById('call-sta').textContent = '再接続中...';
+    }
+  };
+
+  pc.onsignalingstatechange = () => {
+    console.log('[Signaling] state:', pc.signalingState);
+  };
+}
+
 window.startCall = async function(type) {
   if (!currentChat) return;
   if (callState.active) { showToast('すでに通話中です','warn'); return; }
   callState = { active: true, peer: currentChat, type, isIncoming: false };
+
   try {
     localStream = await navigator.mediaDevices.getUserMedia(
-      type==='video' ? { video: true, audio: true } : { audio: true }
+      type === 'video' ? { video: true, audio: true } : { audio: true }
     );
-  } catch(e) { showToast('マイク/カメラのアクセスを許可してください','err'); resetCall(); return; }
+    console.log('[Call] Got local stream, tracks:', localStream.getTracks().map(t=>t.kind));
+  } catch(e) {
+    showToast('マイク/カメラのアクセスを許可してください: ' + e.message, 'err');
+    resetCall(); return;
+  }
+
   setupPC();
   localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-  if (type==='video') {
+
+  if (type === 'video') {
     document.getElementById('local-vid').srcObject = localStream;
     document.getElementById('vid-grid').classList.add('on');
     document.getElementById('cam-btn').style.display = 'flex';
   }
+
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
-  // Write to Firestore signaling
+  console.log('[Call] Offer created, writing to Firestore...');
+
   const sigRef = await addDoc(collection(db, 'calls'), {
     from: ME, to: currentChat, type,
     offer: { sdp: offer.sdp, type: offer.type },
     status: 'calling', createdAt: serverTimestamp()
   });
   callState.docId = sigRef.id;
-  showCallUI('発信中...', currentChat, false);
-  // Listen for answer
+  console.log('[Call] callDoc:', sigRef.id);
+
+  showCallUI('発信中...', currentChat);
+
+  // Answerを待つ
   const unsub = onSnapshot(doc(db, 'calls', sigRef.id), async snap => {
     const data = snap.data();
     if (!data) return;
-    if (data.answer && pc.signalingState !== 'stable') {
-      await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+    if (data.answer && pc && pc.signalingState === 'have-local-offer') {
+      console.log('[Call] Got answer, setting remote description...');
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        await drainIceQueue();
+      } catch(e) { console.error('[Call] setRemoteDescription error:', e); }
     }
     if (data.status === 'declined') {
-      showToast(`${currentChat} が通話を断りました`,'warn');
+      showToast(`${currentChat} が通話を断りました`, 'warn');
       endCall(); unsub();
     }
     if (data.status === 'ended') { endCall(); unsub(); }
   });
-  // Listen ICE from callee
-  const iceQ = query(collection(db,'calls',sigRef.id,'ice_to_caller'));
-  const iceUnsub = onSnapshot(iceQ, snap => {
-    snap.docChanges().filter(c=>c.type==='added').forEach(async c => {
-      try { await pc.addIceCandidate(new RTCIceCandidate(c.doc.data().candidate)); } catch(e){}
-    });
-  });
+
+  // 着信側からのICEを受け取る（ice_to_caller = callerが受け取るICE）
+  const iceUnsub = onSnapshot(
+    query(collection(db, 'calls', sigRef.id, 'ice_to_caller')),
+    snap => {
+      snap.docChanges().filter(c => c.type === 'added').forEach(async c => {
+        const candidate = c.doc.data().candidate;
+        console.log('[ICE] received from callee');
+        if (pc.remoteDescription) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e) {}
+        } else {
+          iceCandidateQueue.push(candidate);
+        }
+      });
+    }
+  );
+
   callState.unsubs = [unsub, iceUnsub];
 };
 
-function setupPC() {
-  pc = new RTCPeerConnection(ICE_SERVERS);
-  pc.ontrack = e => {
-    if (callState.type === 'video') {
-      document.getElementById('remote-vid').srcObject = e.streams[0];
-    } else {
-      document.getElementById('remote-audio').srcObject = e.streams[0];
-    }
-    // Call connected
-    document.getElementById('call-sta').textContent = '通話中';
-    document.getElementById('call-timer').style.display = 'block';
-    startCallTimer();
-  };
-  pc.onicecandidate = async e => {
-    if (!e.candidate || !callState.docId) return;
-    const col = callState.isIncoming ? 'ice_to_caller' : 'ice_to_callee';
-    await addDoc(collection(db,'calls',callState.docId,col), { candidate: e.candidate.toJSON() });
-  };
-}
-
-// Listen incoming calls
+// 着信リスナー
 function listenIncomingCall() {
-  const q = query(collection(db,'calls'), where('to','==',ME), where('status','==','calling'));
+  const q = query(collection(db, 'calls'), where('to', '==', ME), where('status', '==', 'calling'));
   const unsub = onSnapshot(q, snap => {
-    snap.docChanges().filter(c=>c.type==='added').forEach(c => {
+    snap.docChanges().filter(c => c.type === 'added').forEach(c => {
       if (callState.active) return;
       const data = c.doc.data();
-      callState.pendingIncoming = { docId: c.doc.id, from: data.from, type: data.type, offer: data.offer };
+      console.log('[Incoming] call from:', data.from);
+      callState.pendingIncoming = {
+        docId: c.doc.id, from: data.from, type: data.type, offer: data.offer
+      };
       showIncomingCall(data.from, data.type);
     });
   });
@@ -1019,7 +1186,7 @@ function listenIncomingCall() {
 
 function showIncomingCall(from, type) {
   document.getElementById('ic-name').textContent = from;
-  document.getElementById('ic-kind').textContent = type==='video'?'📹 ビデオ通話':'🎤 音声通話';
+  document.getElementById('ic-kind').textContent = type === 'video' ? '📹 ビデオ通話' : '🎤 音声通話';
   document.getElementById('ic-ov').classList.add('on');
 }
 
@@ -1027,40 +1194,64 @@ window.acceptCall = async function() {
   const inc = callState.pendingIncoming;
   if (!inc) return;
   document.getElementById('ic-ov').classList.remove('on');
+
   callState = { active: true, peer: inc.from, type: inc.type, isIncoming: true, docId: inc.docId };
+
   try {
     localStream = await navigator.mediaDevices.getUserMedia(
-      inc.type==='video' ? { video:true, audio:true } : { audio:true }
+      inc.type === 'video' ? { video: true, audio: true } : { audio: true }
     );
-  } catch(e) { showToast('マイク/カメラのアクセスを許可してください','err'); resetCall(); return; }
+    console.log('[Accept] Got local stream, tracks:', localStream.getTracks().map(t=>t.kind));
+  } catch(e) {
+    showToast('マイク/カメラのアクセスを許可してください: ' + e.message, 'err');
+    resetCall(); return;
+  }
+
   setupPC();
   localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-  if (inc.type==='video') {
+
+  if (inc.type === 'video') {
     document.getElementById('local-vid').srcObject = localStream;
     document.getElementById('vid-grid').classList.add('on');
     document.getElementById('cam-btn').style.display = 'flex';
   }
+
+  console.log('[Accept] Setting remote description (offer)...');
   await pc.setRemoteDescription(new RTCSessionDescription(inc.offer));
+  await drainIceQueue();
+
   const answer = await pc.createAnswer();
   await pc.setLocalDescription(answer);
-  await updateDoc(doc(db,'calls',inc.docId), {
-    answer: { sdp: answer.sdp, type: answer.type }, status: 'accepted'
+  console.log('[Accept] Answer created, writing to Firestore...');
+
+  await updateDoc(doc(db, 'calls', inc.docId), {
+    answer: { sdp: answer.sdp, type: answer.type },
+    status: 'accepted'
   });
-  // Listen ICE from caller
-  const iceQ = query(collection(db,'calls',inc.docId,'ice_to_callee'));
-  const iceUnsub = onSnapshot(iceQ, snap => {
-    snap.docChanges().filter(c=>c.type==='added').forEach(async c => {
-      try { await pc.addIceCandidate(new RTCIceCandidate(c.doc.data().candidate)); } catch(e){}
-    });
-  });
-  // Listen for end
-  const endUnsub = onSnapshot(doc(db,'calls',inc.docId), snap => {
+
+  // 発信側からのICEを受け取る（ice_to_callee = calleeが受け取るICE）
+  const iceUnsub = onSnapshot(
+    query(collection(db, 'calls', inc.docId, 'ice_to_callee')),
+    snap => {
+      snap.docChanges().filter(c => c.type === 'added').forEach(async c => {
+        const candidate = c.doc.data().candidate;
+        console.log('[ICE] received from caller');
+        if (pc.remoteDescription) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e) {}
+        } else {
+          iceCandidateQueue.push(candidate);
+        }
+      });
+    }
+  );
+
+  const endUnsub = onSnapshot(doc(db, 'calls', inc.docId), snap => {
     const d = snap.data();
     if (d && d.status === 'ended') { endCall(); endUnsub(); iceUnsub(); }
   });
+
   callState.unsubs = [iceUnsub, endUnsub];
-  showCallUI('通話中', inc.from, true);
-  document.getElementById('call-sta').textContent = '通話中';
+  showCallUI('通話中 🔊', inc.from);
   document.getElementById('call-timer').style.display = 'block';
   startCallTimer();
 };
