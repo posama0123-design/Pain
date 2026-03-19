@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatLink</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e16;
+  --bg2: #14141f;
+  --bg3: #1a1a2a;
+  --card: #1e1e30;
+  --card2: #252540;
+  --accent: #06b6d4;
+  --accent2: #22d3ee;
+  --accent-dim: rgba(6,182,212,0.15);
+  --accent-glow: rgba(6,182,212,0.25);
+  --green: #10b981;
+  --green-dim: rgba(16,185,129,0.15);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.15);
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #475569;
+  --border: rgba(255,255,255,0.06);
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --font: 'Noto Sans JP', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px;}
+
+/* ─── LOGIN ─── */
+#login-screen{
+  height:100vh;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 50%, rgba(6,182,212,0.07) 0%, transparent 100%),
+    radial-gradient(ellipse 40% 60% at 80% 30%, rgba(34,211,238,0.05) 0%, transparent 100%),
+    var(--bg);
+}
+.login-card{
+  width:360px;padding:48px 40px;text-align:center;
+  background:var(--card);
+  border:1px solid rgba(6,182,212,0.12);
+  border-radius:24px;
+  box-shadow:0 0 80px rgba(6,182,212,0.08), var(--shadow);
+}
+.login-logo{
+  width:72px;height:72px;margin:0 auto 28px;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  border-radius:22px;display:flex;align-items:center;justify-content:center;
+  font-size:32px;
+  box-shadow:0 8px 32px rgba(6,182,212,0.3);
+}
+.login-title{font-size:26px;font-weight:700;letter-spacing:-0.5px;color:var(--text);margin-bottom:6px;}
+.login-sub{color:var(--text3);font-size:12px;margin-bottom:36px;letter-spacing:0.3px;}
+.field{position:relative;margin-bottom:12px;}
+.field input{
+  width:100%;padding:13px 16px;
+  background:var(--bg3);border:1.5px solid var(--border);
+  border-radius:12px;color:var(--text);font-size:14px;font-family:var(--font);
+  outline:none;transition:border-color 0.2s,box-shadow 0.2s;
+}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);}
+.field input::placeholder{color:var(--text3);}
+.btn-login{
+  width:100%;padding:13px;margin-top:8px;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  color:#fff;font-size:14px;font-weight:700;letter-spacing:0.3px;
+  border:none;border-radius:12px;cursor:pointer;font-family:var(--font);
+  transition:transform 0.15s,box-shadow 0.15s;
+  box-shadow:0 4px 20px rgba(6,182,212,0.3);
+}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 8px 32px rgba(6,182,212,0.4);}
+.btn-login:active{transform:translateY(0);}
+.login-err{color:#f87171;font-size:12px;margin-top:10px;min-height:16px;}
+
+/* ─── APP ─── */
+#app{height:100vh;display:none;flex-direction:column;}
+#app.on{display:flex;}
+
+/* TOPBAR */
+.topbar{
+  height:54px;padding:0 18px;flex-shrink:0;
+  display:flex;align-items:center;gap:12px;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  position:relative;z-index:10;
+}
+.topbar-brand{
+  font-size:18px;font-weight:700;
+  background:linear-gradient(90deg,#06b6d4,#22d3ee);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-0.3px;flex:1;
+}
+.topbar-me{display:flex;align-items:center;gap:8px;}
+.my-avatar{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;
+}
+.my-name{font-size:13px;font-weight:600;color:var(--text2);}
+
+/* LAYOUT */
+.layout{display:flex;flex:1;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{
+  width:270px;flex-shrink:0;
+  background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+}
+.stabs{display:flex;border-bottom:1px solid var(--border);}
+.stab{
+  flex:1;padding:13px 6px;text-align:center;
+  font-size:11px;font-weight:700;letter-spacing:0.5px;
+  color:var(--text3);cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:color 0.2s,border-color 0.2s;
+  position:relative;
+}
+.stab.on{color:var(--accent);border-color:var(--accent);}
+.badge{
+  position:absolute;top:8px;right:calc(50% - 18px);
+  background:var(--red);color:#fff;
+  border-radius:99px;font-size:9px;font-weight:700;
+  min-width:15px;height:15px;padding:0 4px;
+  display:none;align-items:center;justify-content:center;line-height:15px;
+}
+.badge.on{display:flex;}
+
+.spanel{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.spanel.on{display:flex;}
+
+/* ADD FRIEND */
+.add-area{padding:10px;border-bottom:1px solid var(--border);}
+.add-row{display:flex;gap:6px;}
+.add-row input{
+  flex:1;padding:8px 12px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-size:13px;font-family:var(--font);
+  outline:none;transition:border-color 0.2s;
+}
+.add-row input:focus{border-color:var(--accent);}
+.add-row input::placeholder{color:var(--text3);}
+.btn-add{
+  padding:8px 12px;background:var(--accent-dim);
+  color:var(--accent);border:1px solid rgba(6,182,212,0.25);
+  border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;
+  font-family:var(--font);white-space:nowrap;
+  transition:background 0.2s;
+}
+.btn-add:hover{background:rgba(6,182,212,0.25);}
+.add-msg{font-size:11px;color:var(--text3);padding:4px 2px;min-height:16px;}
+
+/* REQUEST ITEMS */
+.req-list{padding:8px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;}
+.req-item{
+  padding:10px 12px;background:var(--card);
+  border:1px solid rgba(6,182,212,0.2);border-radius:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.req-name{flex:1;font-size:13px;font-weight:600;}
+.req-from{font-size:10px;color:var(--text3);margin-top:1px;}
+.btn-ok{
+  padding:5px 10px;background:var(--green-dim);
+  color:var(--green);border:1px solid rgba(16,185,129,0.3);
+  border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:var(--font);
+  transition:background 0.2s;
+}
+.btn-ok:hover{background:rgba(16,185,129,0.3);}
+.btn-ng{
+  padding:5px 10px;background:var(--red-dim);
+  color:#f87171;border:1px solid rgba(239,68,68,0.25);
+  border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:var(--font);
+  transition:background 0.2s;
+}
+.btn-ng:hover{background:rgba(239,68,68,0.25);}
+
+/* FRIEND LIST */
+.friend-list{flex:1;overflow-y:auto;padding:6px;}
+.fi{
+  padding:10px 10px;border-radius:12px;cursor:pointer;
+  display:flex;align-items:center;gap:10px;
+  transition:background 0.15s;
+}
+.fi:hover{background:var(--card);}
+.fi.on{background:var(--card2);}
+.fa{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;position:relative;
+}
+.od{
+  position:absolute;bottom:0;right:0;
+  width:10px;height:10px;border-radius:50%;
+  background:var(--green);border:2px solid var(--bg2);
+}
+.fi-info{flex:1;min-width:0;}
+.fi-name{font-size:13px;font-weight:600;}
+.fi-last{font-size:11px;color:var(--text3);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:2px;}
+.fi-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.fi-time{font-size:10px;color:var(--text3);}
+.ubadge{
+  background:var(--accent);color:#fff;
+  border-radius:99px;font-size:10px;font-weight:700;
+  min-width:16px;height:16px;padding:0 4px;
+  display:flex;align-items:center;justify-content:center;
+}
+.empty{padding:24px;text-align:center;color:var(--text3);font-size:12px;line-height:1.8;}
+
+/* ─── CHAT ─── */
+.chat{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.chat-welcome{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  color:var(--text3);
+}
+.chat-welcome .wi{font-size:48px;opacity:0.25;}
+
+/* CHAT HEADER */
+.chat-hdr{
+  padding:11px 18px;flex-shrink:0;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+.ch-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;flex-shrink:0;
+}
+.ch-info{flex:1;}
+.ch-name{font-size:15px;font-weight:700;}
+.ch-status{font-size:11px;color:var(--text3);}
+.call-btns{display:flex;gap:8px;}
+.cbtn{
+  padding:7px 14px;border-radius:9px;cursor:pointer;
+  font-size:12px;font-weight:700;font-family:var(--font);
+  border:none;display:flex;align-items:center;gap:5px;
+  transition:background 0.2s,transform 0.1s;
+}
+.cbtn:active{transform:scale(0.95);}
+.cbtn.voice{background:var(--green-dim);color:var(--green);border:1px solid rgba(16,185,129,0.3);}
+.cbtn.voice:hover{background:rgba(16,185,129,0.3);}
+.cbtn.video{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(6,182,212,0.3);}
+.cbtn.video:hover{background:rgba(6,182,212,0.3);}
+
+/* MESSAGES */
+.msgs{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:6px;}
+.date-div{text-align:center;font-size:10px;color:var(--text3);margin:8px 0;letter-spacing:0.3px;}
+.mrow{display:flex;align-items:flex-end;gap:6px;}
+.mrow.me{justify-content:flex-end;}
+.mrow.them{justify-content:flex-start;}
+.mrow.me .mbubble{
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  color:#fff;border-bottom-right-radius:4px;
+}
+.mrow.them .mbubble{
+  background:var(--card2);color:var(--text);
+  border-bottom-left-radius:4px;
+}
+.mbubble{
+  padding:9px 13px;border-radius:16px;
+  max-width:60%;word-break:break-word;line-height:1.55;font-size:13.5px;
+}
+.mava{
+  width:26px;height:26px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;
+}
+.mtime{font-size:9px;color:var(--text3);margin-bottom:2px;}
+.mrow.me .mtime{text-align:right;}
+.photo-msg{max-width:180px;max-height:180px;border-radius:10px;cursor:pointer;display:block;object-fit:cover;}
+.file-msg{display:flex;align-items:center;gap:8px;padding:2px 0;}
+.file-icon{font-size:20px;}
+.file-info{display:flex;flex-direction:column;}
+.file-name{font-size:12px;font-weight:600;}
+.file-dl{font-size:11px;color:var(--accent2);cursor:pointer;text-decoration:underline;}
+
+/* INPUT BAR */
+.ibar{
+  padding:10px 14px;flex-shrink:0;
+  background:var(--bg2);border-top:1px solid var(--border);
+  display:flex;align-items:flex-end;gap:8px;
+}
+.ibar-btn{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:var(--card);border:1px solid var(--border);
+  color:var(--text2);cursor:pointer;font-size:17px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background 0.2s,color 0.2s;
+}
+.ibar-btn:hover{background:var(--card2);color:var(--text);}
+#photo-input{display:none;}
+.msg-inp{
+  flex:1;padding:9px 13px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;color:var(--text);font-size:13.5px;font-family:var(--font);
+  outline:none;resize:none;min-height:36px;max-height:90px;
+  transition:border-color 0.2s;line-height:1.5;
+}
+.msg-inp:focus{border-color:var(--accent);}
+.btn-send{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  transition:transform 0.15s,box-shadow 0.15s;
+  box-shadow:0 4px 14px rgba(6,182,212,0.3);
+}
+.btn-send:hover{transform:scale(1.05);}
+.btn-send:active{transform:scale(0.95);}
+
+/* ─── CALL OVERLAY ─── */
+.call-ov{
+  position:fixed;inset:0;z-index:1000;
+  background:rgba(8,8,16,0.97);
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:28px;
+}
+.call-ov.on{display:flex;}
+.call-sta{font-size:11px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;}
+.call-who{font-size:30px;font-weight:700;}
+.call-av{
+  width:90px;height:90px;border-radius:50%;
+  background:linear-gradient(135deg,#0e7490,#06b6d4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:34px;font-weight:700;
+  box-shadow:0 0 0 0 rgba(6,182,212,0.4);
+  animation:callpulse 1.8s infinite;
+}
+@keyframes callpulse{
+  0%{box-shadow:0 0 0 0 rgba(6,182,212,0.4);}
+  70%{box-shadow:0 0 0 24px rgba(6,182,212,0);}
+  100%{box-shadow:0 0 0 0 rgba(6,182,212,0);}
+}
+.call-timer{font-size:22px;font-weight:300;color:var(--text2);display:none;letter-spacing:2px;}
+#vid-grid{display:none;width:min(640px,90vw);position:relative;}
+#vid-grid.on{display:block;}
+#remote-vid{width:100%;border-radius:16px;background:#000;}
+#local-vid{
+  position:absolute;bottom:10px;right:10px;
+  width:120px;border-radius:10px;background:#000;
+}
+.call-acts{display:flex;gap:14px;}
+.call-act{
+  width:60px;height:60px;border-radius:50%;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  transition:transform 0.15s,opacity 0.2s;
+}
+.call-act:hover{transform:scale(1.1);}
+.call-act:active{transform:scale(0.95);}
+.ca-hangup{background:var(--red);}
+.ca-accept{background:var(--green);}
+.ca-mute{background:var(--card2);}
+.ca-cam{background:var(--card2);}
+#remote-audio{display:none;}
+
+/* INCOMING CALL */
+.ic-ov{
+  position:fixed;bottom:20px;right:20px;z-index:999;
+  background:var(--card);border:1px solid rgba(16,185,129,0.3);
+  border-radius:18px;padding:18px 20px;
+  box-shadow:0 16px 48px rgba(0,0,0,0.5);
+  display:none;flex-direction:column;gap:14px;min-width:260px;
+  animation:slideup 0.3s ease;
+}
+@keyframes slideup{from{transform:translateY(16px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.ic-ov.on{display:flex;}
+.ic-tag{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;}
+.ic-name{font-size:18px;font-weight:700;}
+.ic-kind{font-size:12px;color:var(--text2);}
+.ic-acts{display:flex;gap:8px;}
+.ic-btn{
+  flex:1;padding:9px;border:none;border-radius:10px;
+  cursor:pointer;font-size:13px;font-weight:700;font-family:var(--font);
+  transition:opacity 0.2s;
+}
+.ic-btn:hover{opacity:0.85;}
+.ic-acc{background:var(--green);color:#fff;}
+.ic-dec{background:var(--red-dim);color:#f87171;border:1px solid rgba(239,68,68,0.3);}
+
+/* TOAST */
+.toast{
+  position:fixed;top:16px;right:16px;z-index:2000;
+  padding:11px 18px;border-radius:12px;
+  font-size:12px;font-weight:600;
+  box-shadow:var(--shadow);max-width:300px;
+  transform:translateX(120%);transition:transform 0.3s ease;
+}
+.toast.show{transform:translateX(0);}
+.toast.suc{background:#064e3b;color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);}
+.toast.inf{background:#0c1a2e;color:#7dd3fc;border:1px solid rgba(56,189,248,0.3);}
+.toast.err{background:#450a0a;color:#fca5a5;border:1px solid rgba(239,68,68,0.3);}
+.toast.warn{background:#431407;color:#fdba74;border:1px solid rgba(251,146,60,0.3);}
+
+/* IMAGE VIEWER */
+.imgv{
+  position:fixed;inset:0;z-index:3000;
+  background:rgba(0,0,0,0.92);
+  display:none;align-items:center;justify-content:center;cursor:zoom-out;
+}
+.imgv.on{display:flex;}
+.imgv img{max-width:90vw;max-height:90vh;border-radius:8px;}
+
+/* UPLOAD PROGRESS */
+.up-bar{
+  padding:8px 14px;background:var(--bg3);border-top:1px solid var(--border);
+  font-size:12px;color:var(--text2);display:none;align-items:center;gap:8px;
+}
+.up-bar.on{display:flex;}
+.up-prog{flex:1;height:4px;background:var(--card2);border-radius:4px;overflow:hidden;}
+.up-prog-inner{height:100%;background:var(--accent);border-radius:4px;transition:width 0.2s;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">💬</div>
+    <div class="login-title">ChatLink</div>
+    <div class="login-sub">ユーザー名を入力してはじめよう</div>
+    <div class="field"><input id="uname-in" type="text" placeholder="ユーザー名（例: taro）" maxlength="20" autocomplete="off"></div>
+    <button class="btn-login" onclick="login()">はじめる →</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-brand">💬 ChatLink</div>
+    <div class="topbar-me">
+      <div class="my-avatar" id="my-av"></div>
+      <div class="my-name" id="my-nm"></div>
+    </div>
+  </div>
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="stabs">
+        <div class="stab on" onclick="showTab('friends')" id="tab-friends">トーク</div>
+        <div class="stab" onclick="showTab('requests')" id="tab-requests">
+          フレンド
+          <span class="badge" id="req-badge">0</span>
+        </div>
+      </div>
+
+      <!-- FRIENDS PANEL -->
+      <div class="spanel on" id="panel-friends">
+        <div class="add-area">
+          <div class="add-row">
+            <input id="add-in" type="text" placeholder="ユーザー名でフレンド追加" autocomplete="off" maxlength="20">
+            <button class="btn-add" onclick="sendFriendReq()">追加</button>
+          </div>
+          <div class="add-msg" id="add-msg"></div>
+        </div>
+        <div class="friend-list" id="friend-list">
+          <div class="empty">フレンドがいません<br>ユーザー名で検索して追加しよう！</div>
+        </div>
+      </div>
+
+      <!-- REQUESTS PANEL -->
+      <div class="spanel" id="panel-requests">
+        <div class="req-list" id="req-list">
+          <div class="empty">フレンドリクエストなし</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="chat">
+      <div class="chat-welcome" id="chat-welcome">
+        <div class="wi">💬</div>
+        <div style="font-size:13px;color:var(--text3);">フレンドを選んでチャットを始めよう</div>
+      </div>
+      <div id="chat-main" style="display:none;flex:1;flex-direction:column;overflow:hidden;display:none;">
+        <div class="chat-hdr">
+          <div class="ch-avatar" id="ch-av"></div>
+          <div class="ch-info">
+            <div class="ch-name" id="ch-name"></div>
+            <div class="ch-status" id="ch-status">オフライン</div>
+          </div>
+          <div class="call-btns">
+            <button class="cbtn voice" onclick="startCall('voice')">🎤 通話</button>
+            <button class="cbtn video" onclick="startCall('video')">📹 ビデオ</button>
+          </div>
+        </div>
+        <div class="msgs" id="msgs"></div>
+        <div class="up-bar" id="up-bar">
+          <span>📤 アップロード中...</span>
+          <div class="up-prog"><div class="up-prog-inner" id="up-prog-inner" style="width:0%"></div></div>
+        </div>
+        <div class="ibar">
+          <button class="ibar-btn" onclick="document.getElementById('photo-input').click()" title="写真・ファイル">📎</button>
+          <input type="file" id="photo-input" accept="image/*,video/*,.pdf,.zip,.txt" onchange="sendFile(this)">
+          <textarea class="msg-inp" id="msg-inp" placeholder="メッセージを入力..." rows="1"
+            onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="btn-send" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CALL OVERLAY -->
+<div class="call-ov" id="call-ov">
+  <div class="call-sta" id="call-sta">発信中...</div>
+  <div class="call-av" id="call-av"></div>
+  <div class="call-who" id="call-who"></div>
+  <div class="call-timer" id="call-timer">00:00</div>
+  <div id="vid-grid">
+    <video id="remote-vid" autoplay playsinline></video>
+    <video id="local-vid" autoplay playsinline muted></video>
+  </div>
+  <audio id="remote-audio" autoplay></audio>
+  <div class="call-acts" id="call-acts-main">
+    <button class="call-act ca-mute" onclick="toggleMute()" id="mute-btn" title="ミュート">🎤</button>
+    <button class="call-act ca-cam" onclick="toggleCam()" id="cam-btn" title="カメラ" style="display:none">📹</button>
+    <button class="call-act ca-hangup" onclick="endCall()">📵</button>
+  </div>
+</div>
+
+<!-- INCOMING CALL -->
+<div class="ic-ov" id="ic-ov">
+  <div class="ic-tag">📞 着信中</div>
+  <div class="ic-name" id="ic-name"></div>
+  <div class="ic-kind" id="ic-kind"></div>
+  <div class="ic-acts">
+    <button class="ic-btn ic-acc" onclick="acceptCall()">✅ 受ける</button>
+    <button class="ic-btn ic-dec" onclick="declineCall()">❌ 断る</button>
+  </div>
+</div>
+
+<!-- IMAGE VIEWER -->
+<div class="imgv" id="imgv" onclick="this.classList.remove('on')">
+  <img id="imgv-img" src="">
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, addDoc, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+// ══════════════════════════════════════
+//  FIREBASE CONFIG
+// ══════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyBaMe4Cz_3W75F5NCtioAguONgukg3-k0g",
+  authDomain: "my-call-14d70.firebaseapp.com",
+  projectId: "my-call-14d70",
+  storageBucket: "my-call-14d70.firebasestorage.app",
+  messagingSenderId: "769393584037",
+  appId: "1:769393584037:web:279aa04477f2649230ea4c",
+  measurementId: "G-EXHXKKRT56"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getFirestore(firebaseApp);
+const storage = getStorage(firebaseApp);
+
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+let ME = null;
+let currentChat = null;
+let unsubscribers = [];
+let unreadCounts = {};
+let friendsData = {};
+let pendingRequests = [];
+let callState = { active: false, peer: null, type: null, isIncoming: false, offer: null, docId: null };
+let pc = null;
+let localStream = null;
+let muted = false;
+let camOff = false;
+let callSeconds = 0;
+let callInterval = null;
+
+// ICE Servers (STUN)
+const ICE_SERVERS = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ]
+};
+
+// ══════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════
+function chatKey(a, b) { return [a,b].sort().join('__'); }
+function initial(name) { return name ? name.charAt(0).toUpperCase() : '?'; }
+function fmtTime(ts) {
+  if (!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleTimeString('ja-JP', {hour:'2-digit',minute:'2-digit'});
+}
+function fmtDate(ts) {
+  if (!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return '今日';
+  const y = d.toLocaleDateString('ja-JP', {month:'long',day:'numeric'});
+  return y;
+}
+function showToast(msg, type='inf') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 90) + 'px';
+}
+
+// ══════════════════════════════════════
+//  LOGIN
+// ══════════════════════════════════════
+window.login = async function() {
+  const raw = document.getElementById('uname-in').value.trim();
+  const errEl = document.getElementById('login-err');
+  errEl.textContent = '';
+  if (!raw || raw.length < 2) { errEl.textContent = '2文字以上で入力してください'; return; }
+  if (!/^[a-zA-Z0-9_\u3040-\u9fff\uff01-\uff60]+$/.test(raw)) {
+    errEl.textContent = '使えない文字が含まれています'; return;
+  }
+  ME = raw;
+  try {
+    // Register user in Firestore
+    await setDoc(doc(db, 'users', ME), { username: ME, online: true, lastSeen: serverTimestamp() }, { merge: true });
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').classList.add('on');
+    document.getElementById('my-av').textContent = initial(ME);
+    document.getElementById('my-nm').textContent = ME;
+    initApp();
+    // Mark offline on unload
+    window.addEventListener('beforeunload', () => {
+      setDoc(doc(db, 'users', ME), { online: false, lastSeen: serverTimestamp() }, { merge: true });
+    });
+  } catch(e) {
+    errEl.textContent = 'エラー: ' + e.message;
+  }
+};
+document.getElementById('uname-in').addEventListener('keydown', e => { if(e.key==='Enter') window.login(); });
+
+// ══════════════════════════════════════
+//  INIT APP
+// ══════════════════════════════════════
+function initApp() {
+  listenFriends();
+  listenRequests();
+  listenIncomingCall();
+}
+
+// ══════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════
+window.showTab = function(tab) {
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.spanel').forEach(p => p.classList.remove('on'));
+  document.getElementById(`tab-${tab}`).classList.add('on');
+  document.getElementById(`panel-${tab}`).classList.add('on');
+};
+
+// ══════════════════════════════════════
+//  FRIEND REQUEST
+// ══════════════════════════════════════
+window.sendFriendReq = async function() {
+  const target = document.getElementById('add-in').value.trim();
+  const msgEl = document.getElementById('add-msg');
+  msgEl.style.color = 'var(--text3)';
+  msgEl.textContent = '';
+  if (!target) return;
+  if (target === ME) { msgEl.style.color='#f87171'; msgEl.textContent='自分には送れません'; return; }
+  // Check user exists
+  const uDoc = await getDoc(doc(db, 'users', target));
+  if (!uDoc.exists()) { msgEl.style.color='#f87171'; msgEl.textContent=`「${target}」は存在しません`; return; }
+  // Check already friends
+  if (friendsData[target]) { msgEl.style.color='#f87171'; msgEl.textContent='すでにフレンドです'; return; }
+  // Send request
+  const reqId = `${ME}__${target}`;
+  await setDoc(doc(db, 'friendRequests', reqId), {
+    from: ME, to: target, status: 'pending', createdAt: serverTimestamp()
+  });
+  msgEl.style.color='var(--green)';
+  msgEl.textContent = `✓ ${target} にリクエスト送信しました！`;
+  document.getElementById('add-in').value = '';
+  showToast(`${target} にフレンドリクエストを送りました`, 'suc');
+};
+document.getElementById('add-in').addEventListener('keydown', e => { if(e.key==='Enter') window.sendFriendReq(); });
+
+// ══════════════════════════════════════
+//  LISTEN FRIEND REQUESTS (incoming)
+// ══════════════════════════════════════
+function listenRequests() {
+  const q = query(collection(db, 'friendRequests'), where('to','==',ME), where('status','==','pending'));
+  const unsub = onSnapshot(q, snap => {
+    pendingRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderRequests();
+  });
+  unsubscribers.push(unsub);
+}
+function renderRequests() {
+  const el = document.getElementById('req-list');
+  const badge = document.getElementById('req-badge');
+  const n = pendingRequests.length;
+  badge.textContent = n;
+  badge.classList.toggle('on', n > 0);
+  if (n === 0) { el.innerHTML = '<div class="empty">フレンドリクエストなし</div>'; return; }
+  el.innerHTML = pendingRequests.map(r => `
+    <div class="req-item">
+      <div>
+        <div class="req-name">${r.from}</div>
+        <div class="req-from">フレンドリクエスト</div>
+      </div>
+      <button class="btn-ok" onclick="acceptReq('${r.id}','${r.from}')">✓ 承認</button>
+      <button class="btn-ng" onclick="declineReq('${r.id}')">✕</button>
+    </div>
+  `).join('');
+}
+window.acceptReq = async function(reqId, from) {
+  await updateDoc(doc(db, 'friendRequests', reqId), { status: 'accepted' });
+  // Add friend bidirectionally
+  await setDoc(doc(db, 'friends', `${ME}__${from}`), { users: [ME, from], createdAt: serverTimestamp() });
+  await setDoc(doc(db, 'friends', `${from}__${ME}`), { users: [from, ME], createdAt: serverTimestamp() });
+  showToast(`${from} とフレンドになりました！🎉`, 'suc');
+};
+window.declineReq = async function(reqId) {
+  await updateDoc(doc(db, 'friendRequests', reqId), { status: 'declined' });
+};
+
+// ══════════════════════════════════════
+//  LISTEN FRIENDS
+// ══════════════════════════════════════
+function listenFriends() {
+  const q = query(collection(db, 'friends'), where('users', 'array-contains', ME));
+  const unsub = onSnapshot(q, snap => {
+    const newFriends = {};
+    snap.docs.forEach(d => {
+      const other = d.data().users.find(u => u !== ME);
+      newFriends[other] = { username: other };
+    });
+    friendsData = newFriends;
+    // Listen online status for each friend
+    Object.keys(friendsData).forEach(f => listenFriendStatus(f));
+    renderFriendList();
+  });
+  unsubscribers.push(unsub);
+}
+const friendStatusUnsubs = {};
+function listenFriendStatus(fname) {
+  if (friendStatusUnsubs[fname]) return;
+  const unsub = onSnapshot(doc(db, 'users', fname), snap => {
+    if (snap.exists()) {
+      if (!friendsData[fname]) friendsData[fname] = { username: fname };
+      friendsData[fname].online = snap.data().online || false;
+      renderFriendList();
+      if (currentChat === fname) {
+        document.getElementById('ch-status').textContent = friendsData[fname].online ? '🟢 オンライン' : 'オフライン';
+      }
+    }
+  });
+  friendStatusUnsubs[fname] = unsub;
+}
+
+function renderFriendList() {
+  const el = document.getElementById('friend-list');
+  const keys = Object.keys(friendsData);
+  if (keys.length === 0) {
+    el.innerHTML = '<div class="empty">フレンドがいません<br>ユーザー名で検索して追加しよう！</div>';
+    return;
+  }
+  el.innerHTML = keys.map(f => {
+    const fd = friendsData[f];
+    const unread = unreadCounts[f] || 0;
+    return `
+      <div class="fi ${currentChat===f?'on':''}" onclick="openChat('${f}')">
+        <div class="fa">${initial(f)}${fd.online?'<div class="od"></div>':''}</div>
+        <div class="fi-info">
+          <div class="fi-name">${f}</div>
+          <div class="fi-last">${fd.online?'オンライン':'オフライン'}</div>
+        </div>
+        ${unread>0?`<div class="fi-meta"><div class="ubadge">${unread}</div></div>`:''}
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════
+//  OPEN CHAT
+// ══════════════════════════════════════
+let msgUnsub = null;
+window.openChat = function(friend) {
+  currentChat = friend;
+  unreadCounts[friend] = 0;
+  renderFriendList();
+  document.getElementById('chat-welcome').style.display = 'none';
+  const cm = document.getElementById('chat-main');
+  cm.style.display = 'flex';
+  cm.style.flexDirection = 'column';
+  document.getElementById('ch-av').textContent = initial(friend);
+  document.getElementById('ch-name').textContent = friend;
+  const fd = friendsData[friend] || {};
+  document.getElementById('ch-status').textContent = fd.online ? '🟢 オンライン' : 'オフライン';
+  // Load messages
+  if (msgUnsub) { msgUnsub(); msgUnsub = null; }
+  const key = chatKey(ME, friend);
+  const q = query(collection(db, 'chats', key, 'messages'), orderBy('time'));
+  msgUnsub = onSnapshot(q, snap => {
+    renderMessages(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+  });
+};
+
+function renderMessages(msgs) {
+  const el = document.getElementById('msgs');
+  if (msgs.length === 0) { el.innerHTML = '<div style="text-align:center;color:var(--text3);font-size:12px;margin-top:32px;">メッセージなし。最初のメッセージを送ろう！</div>'; return; }
+  let lastDate = '';
+  el.innerHTML = msgs.map(m => {
+    const isMe = m.from === ME;
+    const timeStr = fmtTime(m.time);
+    const dateStr = fmtDate(m.time);
+    let dateSep = '';
+    if (dateStr !== lastDate) { lastDate = dateStr; dateSep = `<div class="date-div">── ${dateStr} ──</div>`; }
+    let content = '';
+    if (m.type === 'text') {
+      content = `<div class="mbubble">${escHtml(m.text)}</div>`;
+    } else if (m.type === 'image') {
+      content = `<div class="mbubble" style="padding:4px;background:${isMe?'linear-gradient(135deg,#0e7490,#06b6d4)':'var(--card2)'}">
+        <img class="photo-msg" src="${m.url}" alt="${m.fileName||'photo'}" onclick="viewImg('${m.url}')">
+      </div>`;
+    } else {
+      content = `<div class="mbubble">
+        <div class="file-msg">
+          <div class="file-icon">📄</div>
+          <div class="file-info">
+            <div class="file-name">${escHtml(m.fileName||'ファイル')}</div>
+            <div class="file-dl" onclick="window.open('${m.url}','_blank')">ダウンロード</div>
+          </div>
+        </div>
+      </div>`;
+    }
+    if (isMe) {
+      return `${dateSep}
+        <div class="mrow me">
+          <div style="display:flex;flex-direction:column;align-items:flex-end">
+            <div class="mtime">${timeStr}</div>
+            ${content}
+          </div>
+        </div>`;
+    } else {
+      return `${dateSep}
+        <div class="mrow them">
+          <div class="mava">${initial(m.from)}</div>
+          <div style="display:flex;flex-direction:column">
+            ${content}
+            <div class="mtime">${timeStr}</div>
+          </div>
+        </div>`;
+    }
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+window.viewImg = function(url) {
+  document.getElementById('imgv-img').src = url;
+  document.getElementById('imgv').classList.add('on');
+};
+
+// ══════════════════════════════════════
+//  SEND MESSAGE
+// ══════════════════════════════════════
+window.handleKey = function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); window.sendMsg(); }
+};
+window.sendMsg = async function() {
+  const inp = document.getElementById('msg-inp');
+  const text = inp.value.trim();
+  if (!text || !currentChat) return;
+  inp.value = ''; inp.style.height = 'auto';
+  const key = chatKey(ME, currentChat);
+  await addDoc(collection(db, 'chats', key, 'messages'), {
+    from: ME, to: currentChat, text, type: 'text', time: serverTimestamp()
+  });
+};
+
+// ══════════════════════════════════════
+//  SEND FILE / PHOTO
+// ══════════════════════════════════════
+window.sendFile = async function(input) {
+  const file = input.files[0];
+  if (!file || !currentChat) return;
+  input.value = '';
+  const isImg = file.type.startsWith('image/');
+  const storePath = `chats/${chatKey(ME,currentChat)}/${Date.now()}_${file.name}`;
+  const storageRef = sRef(storage, storePath);
+  // Progress
+  const upBar = document.getElementById('up-bar');
+  const upProg = document.getElementById('up-prog-inner');
+  upBar.classList.add('on');
+  const task = uploadBytesResumable(storageRef, file);
+  task.on('state_changed',
+    snap => { upProg.style.width = (snap.bytesTransferred/snap.totalBytes*100)+'%'; },
+    err => { showToast('アップロード失敗: '+err.message,'err'); upBar.classList.remove('on'); },
+    async () => {
+      upBar.classList.remove('on');
+      const url = await getDownloadURL(task.snapshot.ref);
+      const key = chatKey(ME, currentChat);
+      await addDoc(collection(db, 'chats', key, 'messages'), {
+        from: ME, to: currentChat,
+        type: isImg ? 'image' : 'file',
+        url, fileName: file.name, time: serverTimestamp()
+      });
+    }
+  );
+};
+
+// ══════════════════════════════════════
+//  WEBRTC CALL
+// ══════════════════════════════════════
+window.startCall = async function(type) {
+  if (!currentChat) return;
+  if (callState.active) { showToast('すでに通話中です','warn'); return; }
+  callState = { active: true, peer: currentChat, type, isIncoming: false };
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia(
+      type==='video' ? { video: true, audio: true } : { audio: true }
+    );
+  } catch(e) { showToast('マイク/カメラのアクセスを許可してください','err'); resetCall(); return; }
+  setupPC();
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  if (type==='video') {
+    document.getElementById('local-vid').srcObject = localStream;
+    document.getElementById('vid-grid').classList.add('on');
+    document.getElementById('cam-btn').style.display = 'flex';
+  }
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  // Write to Firestore signaling
+  const sigRef = await addDoc(collection(db, 'calls'), {
+    from: ME, to: currentChat, type,
+    offer: { sdp: offer.sdp, type: offer.type },
+    status: 'calling', createdAt: serverTimestamp()
+  });
+  callState.docId = sigRef.id;
+  showCallUI('発信中...', currentChat, false);
+  // Listen for answer
+  const unsub = onSnapshot(doc(db, 'calls', sigRef.id), async snap => {
+    const data = snap.data();
+    if (!data) return;
+    if (data.answer && pc.signalingState !== 'stable') {
+      await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+    }
+    if (data.status === 'declined') {
+      showToast(`${currentChat} が通話を断りました`,'warn');
+      endCall(); unsub();
+    }
+    if (data.status === 'ended') { endCall(); unsub(); }
+  });
+  // Listen ICE from callee
+  const iceQ = query(collection(db,'calls',sigRef.id,'ice_to_caller'));
+  const iceUnsub = onSnapshot(iceQ, snap => {
+    snap.docChanges().filter(c=>c.type==='added').forEach(async c => {
+      try { await pc.addIceCandidate(new RTCIceCandidate(c.doc.data().candidate)); } catch(e){}
+    });
+  });
+  callState.unsubs = [unsub, iceUnsub];
+};
+
+function setupPC() {
+  pc = new RTCPeerConnection(ICE_SERVERS);
+  pc.ontrack = e => {
+    if (callState.type === 'video') {
+      document.getElementById('remote-vid').srcObject = e.streams[0];
+    } else {
+      document.getElementById('remote-audio').srcObject = e.streams[0];
+    }
+    // Call connected
+    document.getElementById('call-sta').textContent = '通話中';
+    document.getElementById('call-timer').style.display = 'block';
+    startCallTimer();
+  };
+  pc.onicecandidate = async e => {
+    if (!e.candidate || !callState.docId) return;
+    const col = callState.isIncoming ? 'ice_to_caller' : 'ice_to_callee';
+    await addDoc(collection(db,'calls',callState.docId,col), { candidate: e.candidate.toJSON() });
+  };
+}
+
+// Listen incoming calls
+function listenIncomingCall() {
+  const q = query(collection(db,'calls'), where('to','==',ME), where('status','==','calling'));
+  const unsub = onSnapshot(q, snap => {
+    snap.docChanges().filter(c=>c.type==='added').forEach(c => {
+      if (callState.active) return;
+      const data = c.doc.data();
+      callState.pendingIncoming = { docId: c.doc.id, from: data.from, type: data.type, offer: data.offer };
+      showIncomingCall(data.from, data.type);
+    });
+  });
+  unsubscribers.push(unsub);
+}
+
+function showIncomingCall(from, type) {
+  document.getElementById('ic-name').textContent = from;
+  document.getElementById('ic-kind').textContent = type==='video'?'📹 ビデオ通話':'🎤 音声通話';
+  document.getElementById('ic-ov').classList.add('on');
+}
+
+window.acceptCall = async function() {
+  const inc = callState.pendingIncoming;
+  if (!inc) return;
+  document.getElementById('ic-ov').classList.remove('on');
+  callState = { active: true, peer: inc.from, type: inc.type, isIncoming: true, docId: inc.docId };
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia(
+      inc.type==='video' ? { video:true, audio:true } : { audio:true }
+    );
+  } catch(e) { showToast('マイク/カメラのアクセスを許可してください','err'); resetCall(); return; }
+  setupPC();
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  if (inc.type==='video') {
+    document.getElementById('local-vid').srcObject = localStream;
+    document.getElementById('vid-grid').classList.add('on');
+    document.getElementById('cam-btn').style.display = 'flex';
+  }
+  await pc.setRemoteDescription(new RTCSessionDescription(inc.offer));
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await updateDoc(doc(db,'calls',inc.docId), {
+    answer: { sdp: answer.sdp, type: answer.type }, status: 'accepted'
+  });
+  // Listen ICE from caller
+  const iceQ = query(collection(db,'calls',inc.docId,'ice_to_callee'));
+  const iceUnsub = onSnapshot(iceQ, snap => {
+    snap.docChanges().filter(c=>c.type==='added').forEach(async c => {
+      try { await pc.addIceCandidate(new RTCIceCandidate(c.doc.data().candidate)); } catch(e){}
+    });
+  });
+  // Listen for end
+  const endUnsub = onSnapshot(doc(db,'calls',inc.docId), snap => {
+    const d = snap.data();
+    if (d && d.status === 'ended') { endCall(); endUnsub(); iceUnsub(); }
+  });
+  callState.unsubs = [iceUnsub, endUnsub];
+  showCallUI('通話中', inc.from, true);
+  document.getElementById('call-sta').textContent = '通話中';
+  document.getElementById('call-timer').style.display = 'block';
+  startCallTimer();
+};
+
+window.declineCall = async function() {
+  const inc = callState.pendingIncoming;
+  document.getElementById('ic-ov').classList.remove('on');
+  if (inc) await updateDoc(doc(db,'calls',inc.docId), { status: 'declined' });
+  callState.pendingIncoming = null;
+};
+
+window.endCall = async function() {
+  if (callState.docId) {
+    try { await updateDoc(doc(db,'calls',callState.docId), { status: 'ended' }); } catch(e){}
+  }
+  if (callState.unsubs) callState.unsubs.forEach(u => u());
+  resetCall();
+};
+
+function resetCall() {
+  if (pc) { pc.close(); pc = null; }
+  if (localStream) { localStream.getTracks().forEach(t=>t.stop()); localStream = null; }
+  clearInterval(callInterval); callSeconds = 0;
+  document.getElementById('call-ov').classList.remove('on');
+  document.getElementById('vid-grid').classList.remove('on');
+  document.getElementById('ic-ov').classList.remove('on');
+  document.getElementById('cam-btn').style.display = 'none';
+  document.getElementById('call-timer').style.display = 'none';
+  document.getElementById('call-timer').textContent = '00:00';
+  muted = false; camOff = false;
+  document.getElementById('mute-btn').textContent = '🎤';
+  callState = { active: false };
+}
+
+function showCallUI(status, peer, incoming) {
+  document.getElementById('call-sta').textContent = status;
+  document.getElementById('call-who').textContent = peer;
+  document.getElementById('call-av').textContent = initial(peer);
+  document.getElementById('call-ov').classList.add('on');
+}
+
+function startCallTimer() {
+  callSeconds = 0;
+  callInterval = setInterval(() => {
+    callSeconds++;
+    const m = String(Math.floor(callSeconds/60)).padStart(2,'0');
+    const s = String(callSeconds%60).padStart(2,'0');
+    document.getElementById('call-timer').textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+window.toggleMute = function() {
+  if (!localStream) return;
+  muted = !muted;
+  localStream.getAudioTracks().forEach(t => t.enabled = !muted);
+  document.getElementById('mute-btn').textContent = muted ? '🔇' : '🎤';
+};
+window.toggleCam = function() {
+  if (!localStream) return;
+  camOff = !camOff;
+  localStream.getVideoTracks().forEach(t => t.enabled = !camOff);
+  document.getElementById('cam-btn').textContent = camOff ? '🚫' : '📹';
+};
+
+// ══════════════════════════════════════
+//  CLEANUP
+// ══════════════════════════════════════
+window.addEventListener('beforeunload', () => {
+  unsubscribers.forEach(u=>u());
+  Object.values(friendStatusUnsubs).forEach(u=>u());
+  if (msgUnsub) msgUnsub();
+});
+</script>
+</body>
+</html>
